@@ -1,0 +1,25 @@
+artifact_path: /content/mlruns/1/models/m-b5bbc9b6432f44b6a547fb662d6d3d4e/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.skops
+    predict_fn: predict
+    python_version: 3.13.18
+  sklearn:
+    code: null
+    pickled_model: model.skops
+    serialization_format: skops
+    sklearn_version: 1.6.1
+    skops_trusted_types:
+    - sklearn.compose._column_transformer._RemainderColsList
+    - sklearn.tree._tree.Tree
+mlflow_version: 3.18.2
+model_id: m-b5bbc9b6432f44b6a547fb662d6d3d4e
+model_size_bytes: 7291647
+model_uuid: m-b5bbc9b6432f44b6a547fb662d6d3d4e
+prompts: null
+run_id: ce33a7d506c844f68105b5d62911190b
+utc_time_created: '2026-12-18 09:02:04.529234'
