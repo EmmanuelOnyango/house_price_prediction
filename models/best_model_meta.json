@@ -1,6 +1,6 @@
 {
-  "run_id": "94f6e303125246a89d231c6e9661f349",
-  "best_registry_run_id": "c8de11d6537b4f6a9e8aed02a1f9083e",
+  "run_id": "3797485a1bda47949a5949b376680585",
+  "best_registry_run_id": "621a733dd63946dba2a7539f76a71119",
   "run_name": "GBR_est200_lr008_d5",
   "registered_model_name": "king_county_house_price_best_model",
   "model_class": "GradientBoostingRegressor",
@@ -45,63 +45,63 @@
   "leaderboard": [
     {
       "run_name": "GBR_est200_lr008_d5",
-      "run_id": "94f6e303125246a89d231c6e9661f349",
+      "run_id": "3797485a1bda47949a5949b376680585",
       "rmse": 120875.43291403305,
       "mae": 68322.28926101973,
       "r2": 0.8962343666138249
     },
     {
       "run_name": "GBR_est250_lr01_d6",
-      "run_id": "01d6c94e041d4b008d6c1b2efcbe1d9b",
+      "run_id": "3d206bce3b4249d982a581bf6a4aec86",
       "rmse": 121588.4453482389,
       "mae": 65931.35885887036,
       "r2": 0.895006583637556
     },
     {
       "run_name": "GBR_est150_lr005_d4",
-      "run_id": "a15edbf9ea284bdd9122e567b5660479",
+      "run_id": "1dbdc886ba784c25a4adefae625f5ea3",
       "rmse": 127523.61640392595,
       "mae": 75152.88997733791,
       "r2": 0.8845061930840519
     },
     {
       "run_name": "RF_est150_d18_leaf1",
-      "run_id": "1f33068a8acb46e6b6a1b44c7949c9e2",
+      "run_id": "63990e993dca4403a65bed992ff9d0bb",
       "rmse": 129994.10730547484,
       "mae": 71871.86670544093,
       "r2": 0.8799879682331866
     },
     {
       "run_name": "RF_est200_dNone_leaf2",
-      "run_id": "c89b516b9ed541cb84cf290bb3de474c",
+      "run_id": "138fecef49be4e29b5fd148e2f922180",
       "rmse": 130994.94291384365,
       "mae": 71850.42647856333,
       "r2": 0.87813288887996
     },
     {
       "run_name": "RF_est100_d12_leaf2",
-      "run_id": "74c0bd1be5604032a431a7eea3f9fcd9",
+      "run_id": "fcccbf23408b497095519df76c597e34",
       "rmse": 133261.56884990618,
       "mae": 74830.99351384104,
       "r2": 0.8738790306866651
     },
     {
       "run_name": "Ridge_alpha_1.0",
-      "run_id": "f35fdd5387cd4cf7a9c58eeaa145e69a",
+      "run_id": "2d90c8d4a33e4ab7b5c76a3a40e4b824",
       "rmse": 163383.7822587073,
       "mae": 94755.41869005826,
       "r2": 0.8104187652857664
     },
     {
       "run_name": "Ridge_alpha_10.0",
-      "run_id": "8f89167e015e4826b43f2a6bf5076e16",
+      "run_id": "a3cb3c040ece4da7a41d9d889d548bf9",
       "rmse": 164701.90796480156,
       "mae": 95053.25938082524,
       "r2": 0.8073474699891461
     },
     {
       "run_name": "Ridge_alpha_100.0",
-      "run_id": "829142fcef594f0cb08a7a8ca549a385",
+      "run_id": "5607d92ab3494933b489881c81b3ed2b",
       "rmse": 176291.07978986294,
       "mae": 100838.63651501377,
       "r2": 0.7792818069687688

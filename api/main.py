@@ -4,7 +4,7 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
-
+from fastapi.middleware.cors import CORSMiddleware
 import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException
@@ -139,3 +139,11 @@ def predict_batch(request: BatchPredictRequest) -> dict[str, Any]:
           for i, val in enumerate(preds)
       ],
   }
+
+  app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
