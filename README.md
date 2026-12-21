@@ -27,10 +27,12 @@ uvicorn main:app --app-dir api --host 0.0.0.0 --port 8000
 curl [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
 
 ## Single Prediction
+When running locally without a UI
 curl -X POST [http://127.0.0.1:8000/predict](http://127.0.0.1:8000/predict) \
   -H "Content-Type: application/json" \
   -d @unseen_sample.json
-  
+
+  Alternatively, we published it on AI Studio for the demo: https://king-county-house-price-estimator.ai.studio
 ## Batch Prediction
 
 curl -X POST [http://127.0.0.1:8000/predict/batch](http://127.0.0.1:8000/predict/batch) \
