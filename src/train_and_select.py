@@ -34,21 +34,18 @@ def build_preprocessor(num_cols: list[str], cat_cols: list[str]) -> ColumnTransf
     return ColumnTransformer(
         transformers=[
             ("num", StandardScaler(), num_cols),
-            (
-                "cat",
-                OneHotEncoder(handle_unknown="ignore", sparse_output=False),
-                cat_cols,
-            ),
+            ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat_cols),
         ],
         remainder="drop",
     )
 
 
 def evaluate_predictions(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, float]:
-    rmse = float(np.sqrt(mean_squared_error(y_true, y_pred)))
-    mae = float(mean_absolute_error(y_true, y_pred))
-    r2 = float(r2_score(y_true, y_pred))
-    return {"rmse": rmse, "mae": mae, "r2": r2}
+    return {
+        "rmse": float(np.sqrt(mean_squared_error(y_true, y_pred))),
+        "mae": float(mean_absolute_error(y_true, y_pred)),
+        "r2": float(r2_score(y_true, y_pred)),
+    }
 
 
 def _prepare_split(df: pd.DataFrame, target_col: str) -> tuple[pd.DataFrame, np.ndarray]:
@@ -63,61 +60,43 @@ def _prepare_split(df: pd.DataFrame, target_col: str) -> tuple[pd.DataFrame, np.
 
 
 def get_hyperparameter_candidates(random_state: int = 42) -> list[tuple[str, object]]:
-    """Define hyperparameter configurations across multiple model families."""
     candidates: list[tuple[str, object]] = []
 
-    # 1. Ridge hyperparameter tuning (regularization strength alpha)
     for alpha in [1.0, 10.0, 100.0]:
-        candidates.append(
-            (f"Ridge_alpha_{alpha}", Ridge(alpha=alpha, random_state=random_state))
-        )
+        candidates.append((f"Ridge_alpha_{alpha}", Ridge(alpha=alpha, random_state=random_state)))
 
-    # 2. Random Forest hyperparameter tuning (n_estimators, max_depth, min_samples_leaf)
-    rf_grid = [
+    for cfg in [
         {"n_estimators": 100, "max_depth": 12, "min_samples_leaf": 2},
         {"n_estimators": 150, "max_depth": 18, "min_samples_leaf": 1},
         {"n_estimators": 200, "max_depth": None, "min_samples_leaf": 2},
-    ]
-    for cfg in rf_grid:
-        name = (
-            f"RF_est{cfg['n_estimators']}"
-            f"_d{cfg['max_depth']}_leaf{cfg['min_samples_leaf']}"
-        )
-        candidates.append(
-            (
-                name,
-                RandomForestRegressor(
-                    n_estimators=cfg["n_estimators"],
-                    max_depth=cfg["max_depth"],
-                    min_samples_leaf=cfg["min_samples_leaf"],
-                    n_jobs=-1,
-                    random_state=random_state,
-                ),
-            )
-        )
+    ]:
+        name = f"RF_est{cfg['n_estimators']}_d{cfg['max_depth']}_leaf{cfg['min_samples_leaf']}"
+        candidates.append((
+            name,
+            RandomForestRegressor(
+                n_estimators=cfg["n_estimators"],
+                max_depth=cfg["max_depth"],
+                min_samples_leaf=cfg["min_samples_leaf"],
+                n_jobs=-1,
+                random_state=random_state,
+            ),
+        ))
 
-    # 3. Gradient Boosting hyperparameter tuning (n_estimators, learning_rate, max_depth)
-    gb_grid = [
+    for cfg in [
         {"n_estimators": 150, "learning_rate": 0.05, "max_depth": 4},
         {"n_estimators": 200, "learning_rate": 0.08, "max_depth": 5},
         {"n_estimators": 250, "learning_rate": 0.10, "max_depth": 6},
-    ]
-    for cfg in gb_grid:
-        name = (
-            f"GBR_est{cfg['n_estimators']}"
-            f"_lr{str(cfg['learning_rate']).replace('.', '')}_d{cfg['max_depth']}"
-        )
-        candidates.append(
-            (
-                name,
-                GradientBoostingRegressor(
-                    n_estimators=cfg["n_estimators"],
-                    learning_rate=cfg["learning_rate"],
-                    max_depth=cfg["max_depth"],
-                    random_state=random_state,
-                ),
-            )
-        )
+    ]:
+        name = f"GBR_est{cfg['n_estimators']}_lr{str(cfg['learning_rate']).replace('.', '')}_d{cfg['max_depth']}"
+        candidates.append((
+            name,
+            GradientBoostingRegressor(
+                n_estimators=cfg["n_estimators"],
+                learning_rate=cfg["learning_rate"],
+                max_depth=cfg["max_depth"],
+                random_state=random_state,
+            ),
+        ))
 
     return candidates
 
@@ -144,29 +123,24 @@ def train_and_select_best_model(
 
     X_train, y_train = _prepare_split(train_df, target_col)
     X_test, y_test = _prepare_split(test_df, target_col)
-
     num_cols, cat_cols = get_feature_columns(X_train, target_col=target_col)
 
     tracking_uri = f"sqlite:///{db_path.as_posix()}"
     mlflow.set_tracking_uri(tracking_uri)
     mlflow.set_experiment(experiment_name)
 
-    candidates = get_hyperparameter_candidates(random_state=random_state)
     best_result = None
     leaderboard = []
 
-    for run_name, estimator in candidates:
-        pipeline = Pipeline(
-            steps=[
-                ("preprocessor", build_preprocessor(num_cols, cat_cols)),
-                ("model", estimator),
-            ]
-        )
+    for run_name, estimator in get_hyperparameter_candidates(random_state=random_state):
+        pipeline = Pipeline([
+            ("preprocessor", build_preprocessor(num_cols, cat_cols)),
+            ("model", estimator),
+        ])
 
         with mlflow.start_run(run_name=run_name) as run:
             pipeline.fit(X_train, y_train)
-            test_preds = pipeline.predict(X_test)
-            metrics = evaluate_predictions(y_test, test_preds)
+            metrics = evaluate_predictions(y_test, pipeline.predict(X_test))
 
             mlflow.log_param("model_class", estimator.__class__.__name__)
             mlflow.log_param("random_state", random_state)
@@ -186,15 +160,11 @@ def train_and_select_best_model(
                 skops_trusted_types=SKOPS_TRUSTED_TYPES,
             )
 
-            leaderboard.append(
-                {
-                    "run_name": run_name,
-                    "run_id": run.info.run_id,
-                    "rmse": metrics["rmse"],
-                    "mae": metrics["mae"],
-                    "r2": metrics["r2"],
-                }
-            )
+            leaderboard.append({
+                "run_name": run_name,
+                "run_id": run.info.run_id,
+                **metrics,
+            })
 
             if best_result is None or metrics["rmse"] < best_result["metrics"]["rmse"]:
                 best_result = {
@@ -237,7 +207,7 @@ def train_and_select_best_model(
         "leaderboard": sorted(leaderboard, key=lambda x: x["rmse"]),
     }
     meta_path = models_dir / "best_model_meta.json"
-    with open(meta_path, "w") as f:
+    with open(meta_path, "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2)
 
     print("\nHyperparameter Tuning Leaderboard (sorted by Test RMSE):")

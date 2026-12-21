@@ -11,42 +11,41 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-PROJECT_DIR = Path(os.environ.get("PROJECT_DIR", str(REPO_ROOT)))
+PROJECT_DIR = Path(
+    os.environ.get("PROJECT_DIR", "/content/drive/MyDrive/datasets/house_price_mlops")
+)
 SRC_DIR = PROJECT_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from features import engineer_features  # noqa: E402
 
-MODEL_PATH = PROJECT_DIR / "models" / "best_model.joblib"
-META_PATH = PROJECT_DIR / "models" / "best_model_meta.json"
+MODEL_PATH = Path(os.environ.get("MODEL_PATH", str(PROJECT_DIR / "models" / "best_model.joblib")))
+META_PATH = Path(os.environ.get("META_PATH", str(PROJECT_DIR / "models" / "best_model_meta.json")))
 
 
 class HouseFeatures(BaseModel):
-    """Schema supporting numeric and string representations (e.g., waterfront='N', condition='Average')."""
-
     model_config = ConfigDict(extra="allow", arbitrary_types_allowed=True)
 
     date: str | int | float | None = Field(default=None)
-    bedrooms: Any = None
-    bathrooms: Any = None
-    sqft_living: Any = None
-    sqft_lot: Any = None
-    floors: Any = None
+    bedrooms: float | int | None = Field(default=None, ge=0)
+    bathrooms: float | int | None = Field(default=None, ge=0)
+    sqft_living: float | int | None = Field(default=None, ge=0)
+    sqft_lot: float | int | None = Field(default=None, ge=0)
+    floors: float | int | None = Field(default=None, ge=0)
     waterfront: str | float | int | None = Field(default=None)
-    view: Any = None
+    view: int | float | None = Field(default=None, ge=0)
     condition: str | float | int | None = Field(default=None)
-    grade: Any = None
-    sqft_above: Any = None
-    sqft_basement: Any = None
-    yr_built: Any = None
-    yr_renovated: Any = None
+    grade: int | float | None = Field(default=None, ge=0)
+    sqft_above: float | int | None = Field(default=None, ge=0)
+    sqft_basement: float | int | None = Field(default=None, ge=0)
+    yr_built: int | float | None = Field(default=None)
+    yr_renovated: int | float | None = Field(default=None)
     zipcode: str | int | None = Field(default=None)
-    lat: Any = None
-    long: Any = None
-    sqft_living15: Any = None
-    sqft_lot15: Any = None
+    lat: float | None = Field(default=None)
+    long: float | None = Field(default=None)
+    sqft_living15: float | int | None = Field(default=None, ge=0)
+    sqft_lot15: float | int | None = Field(default=None, ge=0)
 
 
 class BatchPredictRequest(BaseModel):
@@ -66,7 +65,7 @@ async def lifespan(app: FastAPI):
 
     state["model"] = joblib.load(MODEL_PATH)
     if META_PATH.exists():
-        with open(META_PATH) as f:
+        with open(META_PATH, encoding="utf-8") as f:
             state["meta"] = json.load(f)
     else:
         state["meta"] = {}
@@ -83,10 +82,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+allowed_origins_env = os.environ.get("CORS_ALLOW_ORIGINS", "*")
+allow_origins = (
+    ["*"]
+    if allowed_origins_env.strip() == "*"
+    else [o.strip() for o in allowed_origins_env.split(",") if o.strip()]
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
+    allow_origins=allow_origins,
+    allow_credentials=False if allow_origins == ["*"] else True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -98,14 +104,12 @@ def _predict_from_dicts(rows: list[dict[str, Any]]) -> list[float]:
         raise HTTPException(status_code=503, detail="Model is not loaded.")
 
     try:
-        df_raw = pd.DataFrame(rows)
+        df_raw = pd.DataFrame(rows).drop(columns=["price"], errors="ignore")
         df_feat = engineer_features(df_raw)
         preds = model.predict(df_feat)
         return [float(p) for p in preds]
     except Exception as exc:
-        raise HTTPException(
-            status_code=400, detail=f"Prediction failed: {exc}"
-        ) from exc
+        raise HTTPException(status_code=400, detail=f"Prediction failed: {exc}") from exc
 
 
 @app.get("/health")

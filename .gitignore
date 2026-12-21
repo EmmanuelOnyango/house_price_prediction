@@ -6,3 +6,5 @@ __pycache__/
 .env
 *token*
 *secret*
+mlflow.db
+*.csv
